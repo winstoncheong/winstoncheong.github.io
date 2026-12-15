@@ -53,23 +53,31 @@ def css_rel(source: Path) -> str:
 
 def convert(source: Path) -> None:
     out = source.with_suffix(".html")
+    # Render the body with Pandoc, then fill templates/page.html ourselves:
+    # runner Pandoc versions differ in how --template paths resolve.
     cmd = [
         "pandoc",
         str(source),
-        "-o",
-        str(out),
         "--from=gfm",
         "--to=html5",
-        "--standalone",
-        "--template=templates/page.html",
         "--section-divs",
-        f"--css={css_rel(source)}",
         f"--mathjax={MATHJAX_URL}",
-        f"--metadata=title:{title_of(source)}",
-        f"--metadata=root:{rel_prefix(source, ACADEMIA)}",
-        f"--metadata=hub:{rel_prefix(source, ROOT)}",
     ]
-    subprocess.run(cmd, check=True, cwd=ROOT)
+    body = subprocess.run(cmd, check=True, cwd=ROOT, capture_output=True, text=True).stdout
+    html = TEMPLATE.read_text(encoding="utf-8")
+    html = html.replace("$if(title)$$title$$else$Winston Cheong$endif$", title_of(source))
+    html = html.replace(
+        '$for(css)$<link rel="stylesheet" href="$css$">\n  $endfor$',
+        f'<link rel="stylesheet" href="{css_rel(source)}">',
+    )
+    html = html.replace(
+        "$if(math)$\n  $math$\n  $endif$",
+        f'<script defer src="{MATHJAX_URL}"></script>',
+    )
+    html = html.replace("$root$", rel_prefix(source, ACADEMIA))
+    html = html.replace("$hub$", rel_prefix(source, ROOT))
+    html = html.replace("$body$", body)
+    out.write_text(html, encoding="utf-8")
     print(f"rendered {source.relative_to(ROOT)} -> {out.relative_to(ROOT)}")
 
 
