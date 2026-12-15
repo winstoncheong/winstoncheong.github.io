@@ -61,7 +61,7 @@ def convert(source: Path) -> None:
         "--from=gfm",
         "--to=html5",
         "--standalone",
-        f"--template={TEMPLATE}",
+        "--template=templates/page.html",
         "--section-divs",
         f"--css={css_rel(source)}",
         f"--mathjax={MATHJAX_URL}",
@@ -69,7 +69,7 @@ def convert(source: Path) -> None:
         f"--metadata=root:{rel_prefix(source, ACADEMIA)}",
         f"--metadata=hub:{rel_prefix(source, ROOT)}",
     ]
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, cwd=ROOT)
     print(f"rendered {source.relative_to(ROOT)} -> {out.relative_to(ROOT)}")
 
 
